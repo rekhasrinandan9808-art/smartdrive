@@ -5,8 +5,8 @@ import Icon from './icons.jsx'
 import { api, say, url } from './api.js'
 import { notify } from './toast.jsx'
 import { accountHeader } from './account.js'
+import { BODIES as CARS, myVehicle, clearanceOf } from './vehicle.js'
 
-const CARS = { hatchback: 170, sedan: 165, 'compact SUV': 190, SUV: 200, MUV: 180 }   // example clearances in mm
 const START = [12.9716, 77.5946]
 let reporter = 'device'
 try {
@@ -20,9 +20,15 @@ function metres([a, b], [c, d]) {
 export default function Road() {
   const [pos, setPos] = useState(START)
   const [hazards, setHazards] = useState([])
-  const [vehicle, setVehicle] = useState('SUV')
+  const [mine, setMine] = useState(myVehicle)
+  const [vehicle, setVehicle] = useState(() => (clearanceOf(myVehicle()) ? 'mine' : 'SUV'))
+  useEffect(() => {
+    const changed = () => { const v = myVehicle(); setMine(v); if (clearanceOf(v)) setVehicle('mine') }
+    addEventListener('vehicle', changed)
+    return () => removeEventListener('vehicle', changed)
+  }, [])
   const [own, setOwn] = useState(() => { try { return +localStorage.clearance || 170 } catch { return 170 } })
-  const clearance = vehicle === 'custom' ? own : CARS[vehicle]
+  const clearance = vehicle === 'mine' ? clearanceOf(mine) : vehicle === 'custom' ? own : CARS[vehicle]
   const [speed, setSpeed] = useState(30)
   const [limit, setLimit] = useState(50)
   const [risk, setRisk] = useState(null)
@@ -136,6 +142,7 @@ export default function Road() {
         <small>No reports does not mean a road is safe.{cam && !open && ' Camera detection is on.'}</small>
         <div className="more" inert={!open}><div>
           <h2>CarFit (experimental)</h2>
+          {clearanceOf(mine) && <button className={vehicle === 'mine' ? 'on' : ''} onClick={() => setVehicle('mine')}>My {mine.model || mine.make || 'car'}</button>}
           {[...Object.keys(CARS), 'custom'].map(v => <button key={v} className={v === vehicle ? 'on' : ''} onClick={() => setVehicle(v)}>{v === 'custom' ? 'Other car' : v}</button>)}
           {vehicle === 'custom' && <p>Your car's ground clearance (mm, see the manual): <input type="number" min="80" max="350" value={own} onChange={e => { setOwn(+e.target.value); try { localStorage.clearance = e.target.value } catch { /* blocked */ } }} /></p>}
           <p><small>Ground clearance used: {clearance} mm</small></p>

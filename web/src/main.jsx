@@ -7,6 +7,11 @@ import Hardware from './Hardware.jsx'
 import Settings from './Settings.jsx'
 import Icon from './icons.jsx'
 import Login from './Login.jsx'
+import Vehicle from './Vehicle.jsx'
+import { fetchVehicle } from './vehicle.js'
+import { finishGoogle } from './account.js'
+import { App as Phone } from '@capacitor/app'
+import { notify } from './toast.jsx'
 import { session, setConfig, loginOn, signOut } from './account.js'
 import { Toaster } from './toast.jsx'
 import { api, getServer, setServer, isApp, auth } from './api.js'
@@ -46,6 +51,22 @@ function App() {
   const [dark, setDark] = useState(() => { try { return localStorage.theme === 'dark' } catch { return false } })
   const [signedIn, setSignedIn] = useState(() => !!session())
   const [needLogin, setNeedLogin] = useState(false)
+  const [google, setGoogle] = useState(false)
+  const [vehicleForm, setVehicleForm] = useState(false)
+  // The app is reopened by a link after Google sign-in.
+  useEffect(() => {
+    const open = link => link && finishGoogle(link).catch(e => notify(e.message, 'alert'))
+    if (!isApp) { if (location.search) { open(location.href); history.replaceState(null, '', location.pathname) } return }
+    const listener = Phone.addListener('appUrlOpen', e => open(e.url))
+    Phone.getLaunchUrl().then(r => open(r?.url))
+    return () => { listener.then(l => l.remove()) }
+  }, [])
+  // Offer car registration once, if the account has no car yet.
+  useEffect(() => {
+    if (!signedIn || !needLogin || localStorage.vehicleSkipped) return
+    fetchVehicle().then(found => !found && setVehicleForm(true)).catch(() => {})
+  }, [signedIn, needLogin])
+  const closeVehicle = () => { localStorage.vehicleSkipped = '1'; setVehicleForm(false) }
   useEffect(() => {
     const changed = () => {
       setSignedIn(!!session())
@@ -55,7 +76,7 @@ function App() {
     return () => removeEventListener('account', changed)
   }, [])
   // Ask the server whether it wants people to sign in.
-  const askServer = () => readConfig().then(c => { setConfig(c); setNeedLogin(c.login) }).catch(() => {})
+  const askServer = () => readConfig().then(c => { setConfig(c); setNeedLogin(c.login); setGoogle(!!c.google) }).catch(() => {})
   useEffect(() => { askServer() }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
@@ -65,9 +86,9 @@ function App() {
   }, [dark])
   function connect() {
     setServer(address); setStatus('Checking...')
-    readConfig().then(c => { setConfig(c); setNeedLogin(c.login); setStatus('Connected'); setVersion(v => v + 1) }).catch(() => setStatus('Cannot reach the server'))
+    readConfig().then(c => { setConfig(c); setNeedLogin(c.login); setGoogle(!!c.google); setStatus('Connected'); setVersion(v => v + 1) }).catch(() => setStatus('Cannot reach the server'))
   }
-  if (needLogin && !signedIn) return <Login onServer={a => { setServer(a); setAddress(getServer()); setNeedLogin(false); askServer() }} />
+  if (needLogin && !signedIn) return <><Toaster /><Login google={google} onServer={a => { setServer(a); setAddress(getServer()); setNeedLogin(false); askServer() }} /></>
   return <div className={tab === 'road' ? 'app is-map' : 'app'}>
     <header>
       <h1>SmartDrive AI</h1>
@@ -78,7 +99,8 @@ function App() {
       {TABS.map(([t, name, icon]) => <button key={t} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}><Icon name={icon} />{name}</button>)}
     </nav>}
     <Toaster />
-    {settings && <Settings address={address} onAddress={setAddress} onConnect={connect} status={status} onClose={() => setSettings(false)} dark={dark} onDark={setDark} account={loginOn() ? session()?.email : null} onSignOut={() => { setSettings(false); signOut() }} />}
+    {settings && <Settings address={address} onAddress={setAddress} onConnect={connect} status={status} onClose={() => setSettings(false)} dark={dark} onDark={setDark} account={loginOn() ? session()?.email : null} onSignOut={() => { setSettings(false); signOut() }} onVehicle={() => { setSettings(false); setVehicleForm(true) }} />}
+    {vehicleForm && <div className="scrim"><div className="popup" role="dialog" aria-label="My vehicle"><Vehicle onDone={closeVehicle} /></div></div>}
   </div>
 }
 createRoot(document.getElementById('root')).render(<App />)

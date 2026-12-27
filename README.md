@@ -89,6 +89,11 @@ Off unless the server has SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. In Supabase
 ## Training in Colab
 Upload `api/train_colab.ipynb` to Google Colab and follow it.
 
+## Google sign-in, hidden server address, My vehicle
+- Server address: put your Render address in `web/src/config.js`. The box is then hidden (tap the "Settings" title 7 times to show it). This hides it from view only; it is not secret.
+- Google: in Google Cloud create an OAuth client of type "Web application" with redirect URI `https://<project>.supabase.co/auth/v1/callback`; publish the consent screen. In Supabase enable the Google provider with that ID and secret, and add `com.nexgen.smartdrive://login` to the redirect URLs. On Render set `GOOGLE_LOGIN=1`. Run `npm install` again (adds @capacitor/app).
+- My vehicle: optional, any make, model and year. CarFit uses the entered clearance, or a typical value for the body type.
+
 ## Change the app icon
 Android Studio: right-click `app` > New > Image Asset > Launcher Icons, keep the name `ic_launcher`, choose your square PNG (1024x1024), Next, Finish, then Run.
 

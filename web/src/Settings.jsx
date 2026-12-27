@@ -1,9 +1,12 @@
 // Settings popup: the server address lives here instead of in the header.
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { SERVER } from './config.js'
 import Icon from './icons.jsx'
 import { isApp } from './api.js'
 
-export default function Settings({ address, onAddress, onConnect, status, onClose, dark, onDark, account, onSignOut }) {
+export default function Settings({ address, onAddress, onConnect, status, onClose, dark, onDark, account, onSignOut, onVehicle }) {
+  const [taps, setTaps] = useState(0)
+  const showServer = !SERVER || taps >= 7
   useEffect(() => {
     const esc = e => e.key === 'Escape' && onClose()
     addEventListener('keydown', esc)
@@ -11,10 +14,11 @@ export default function Settings({ address, onAddress, onConnect, status, onClos
   }, [onClose])
   return <div className="scrim" onClick={e => e.target === e.currentTarget && onClose()}>
     <div className="popup" role="dialog" aria-modal="true" aria-label="Settings">
-      <div className="popup-head"><h2>Settings</h2><button className="round" onClick={onClose} aria-label="Close settings"><Icon name="close" /></button></div>
+      <div className="popup-head"><h2 onClick={() => setTaps(t => t + 1)}>Settings</h2><button className="round" onClick={onClose} aria-label="Close settings"><Icon name="close" /></button></div>
       <label className="switch">Dark mode<input type="checkbox" role="switch" checked={dark} onChange={e => onDark(e.target.checked)} /></label>
       {account && <p className="switch"><small>{account}</small><button onClick={onSignOut}>Sign out</button></p>}
-      {isApp ? <form onSubmit={e => { e.preventDefault(); onConnect() }}>
+      <button className="wide-button" onClick={onVehicle}>My vehicle</button>
+      {!showServer ? null : isApp ? <form onSubmit={e => { e.preventDefault(); onConnect() }}>
         <label>Server address
           <input value={address} onChange={e => onAddress(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>
         <button className="primary" type="submit">Connect</button>

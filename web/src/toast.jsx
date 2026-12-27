@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react'
 
 let push = () => {}, next = 0
-export const notify = (text, kind = 'info') => push({ id: ++next, text, kind })
+export const notify = (text, kind = 'info') => text !== 'sign in required' && push({ id: ++next, text, kind })   // the login screen says this already
 
 export function Toaster() {
   const [list, setList] = useState([])

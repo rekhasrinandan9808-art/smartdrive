@@ -201,3 +201,9 @@ nav button.on{background:linear-gradient(180deg,#ffc0b7,var(--coral));box-shadow
 .login label{display:block;font-weight:700}
 .login input{display:block;width:100%;margin:4px 0 12px}
 .login form button{width:100%;margin:4px 0}
+
+/* ---- Google button, car form ---- */
+.login form ~ p, .or{text-align:center}
+.login .google,.wide-button{display:block;width:100%;margin:6px 0}
+.vehicle label{display:block;font-weight:700;font-size:14px}
+.popup .vehicle input,.popup .vehicle select{display:block;width:100%;margin:3px 0 8px}
