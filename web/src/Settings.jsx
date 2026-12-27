@@ -3,7 +3,7 @@ import { useEffect } from 'react'
 import Icon from './icons.jsx'
 import { isApp } from './api.js'
 
-export default function Settings({ address, onAddress, onConnect, status, onClose, dark, onDark }) {
+export default function Settings({ address, onAddress, onConnect, status, onClose, dark, onDark, account, onSignOut }) {
   useEffect(() => {
     const esc = e => e.key === 'Escape' && onClose()
     addEventListener('keydown', esc)
@@ -13,6 +13,7 @@ export default function Settings({ address, onAddress, onConnect, status, onClos
     <div className="popup" role="dialog" aria-modal="true" aria-label="Settings">
       <div className="popup-head"><h2>Settings</h2><button className="round" onClick={onClose} aria-label="Close settings"><Icon name="close" /></button></div>
       <label className="switch">Dark mode<input type="checkbox" role="switch" checked={dark} onChange={e => onDark(e.target.checked)} /></label>
+      {account && <p className="switch"><small>{account}</small><button onClick={onSignOut}>Sign out</button></p>}
       {isApp ? <form onSubmit={e => { e.preventDefault(); onConnect() }}>
         <label>Server address
           <input value={address} onChange={e => onAddress(e.target.value)} inputMode="url" autoCapitalize="none" autoCorrect="off" spellCheck="false" /></label>

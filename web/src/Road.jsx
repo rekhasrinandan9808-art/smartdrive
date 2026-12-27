@@ -4,6 +4,7 @@ import MapView from './MapView.jsx'
 import Icon from './icons.jsx'
 import { api, say, url } from './api.js'
 import { notify } from './toast.jsx'
+import { accountHeader } from './account.js'
 
 const CARS = { hatchback: 170, sedan: 165, 'compact SUV': 190, SUV: 200, MUV: 180 }   // example clearances in mm
 const START = [12.9716, 77.5946]
@@ -36,7 +37,7 @@ export default function Road() {
 
   // Keeps the map credit just above the card, whatever height the card is.
   useEffect(() => {
-    const watch = new ResizeObserver(() => { if (!open) road.current.style.setProperty('--sheet', sheet.current.offsetHeight + 'px') })
+    const watch = new ResizeObserver(() => { if (!open && sheet.current) road.current?.style.setProperty('--sheet', sheet.current.offsetHeight + 'px') })
     watch.observe(sheet.current)
     return () => watch.disconnect()
   }, [open])
@@ -91,10 +92,10 @@ export default function Road() {
         canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height)
         canvas.toBlob(async blob => {
           try {
-            const res = await (await fetch(url('/detect'), { method: 'POST', body: blob })).json()
+            const res = await (await fetch(url('/detect'), { method: 'POST', body: blob, headers: await accountHeader() })).json()
             if (!res.model) setNote('No trained model yet. Use the report buttons (see README, phase 4).')
             else if (res.potholes.length) { setNote(`Pothole seen (${res.potholes[0].size})`, 'alert'); await report(res.potholes[0].size) }
-            const seen = await (await fetch(url('/detect-signs'), { method: 'POST', body: blob })).json()
+            const seen = await (await fetch(url('/detect-signs'), { method: 'POST', body: blob, headers: await accountHeader() })).json()
             if (seen.signs?.length) onSign(seen.signs[0])
           } catch { setNote('Detection failed. Is the server running?') }
           busy = false

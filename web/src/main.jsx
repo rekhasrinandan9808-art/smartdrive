@@ -6,8 +6,10 @@ import Driver from './Driver.jsx'
 import Hardware from './Hardware.jsx'
 import Settings from './Settings.jsx'
 import Icon from './icons.jsx'
+import Login from './Login.jsx'
+import { session, setConfig, loginOn, signOut } from './account.js'
 import { Toaster } from './toast.jsx'
-import { api, getServer, setServer, isApp } from './api.js'
+import { api, getServer, setServer, isApp, auth } from './api.js'
 import { SystemBars, SystemBarsStyle } from '@capacitor/core'
 import './style.css'   // after the components, so it can restyle the map's own CSS
 
@@ -31,6 +33,9 @@ function useKeyboard() {
   return open
 }
 
+// A server that has not been updated yet has no /config: treat that as "no login".
+const readConfig = () => api('/config').catch(e => { if (e.status === 404) return { login: false }; throw e })
+
 function App() {
   const [tab, setTab] = useState('road')
   const [settings, setSettings] = useState(false)
@@ -39,6 +44,19 @@ function App() {
   const [version, setVersion] = useState(0)
   const keyboard = useKeyboard()
   const [dark, setDark] = useState(() => { try { return localStorage.theme === 'dark' } catch { return false } })
+  const [signedIn, setSignedIn] = useState(() => !!session())
+  const [needLogin, setNeedLogin] = useState(false)
+  useEffect(() => {
+    const changed = () => {
+      setSignedIn(!!session())
+      if (!session()) { auth.session = null; askServer() }   // also logs out of the car
+    }
+    addEventListener('account', changed)
+    return () => removeEventListener('account', changed)
+  }, [])
+  // Ask the server whether it wants people to sign in.
+  const askServer = () => readConfig().then(c => { setConfig(c); setNeedLogin(c.login) }).catch(() => {})
+  useEffect(() => { askServer() }, [])
   useEffect(() => {
     document.documentElement.dataset.theme = dark ? 'dark' : 'light'
     try { localStorage.theme = dark ? 'dark' : 'light' } catch { /* blocked */ }
@@ -47,8 +65,9 @@ function App() {
   }, [dark])
   function connect() {
     setServer(address); setStatus('Checking...')
-    api('/hazards').then(() => { setStatus('Connected'); setVersion(v => v + 1) }).catch(() => setStatus('Cannot reach the server'))
+    readConfig().then(c => { setConfig(c); setNeedLogin(c.login); setStatus('Connected'); setVersion(v => v + 1) }).catch(() => setStatus('Cannot reach the server'))
   }
+  if (needLogin && !signedIn) return <Login onServer={a => { setServer(a); setAddress(getServer()); setNeedLogin(false); askServer() }} />
   return <div className={tab === 'road' ? 'app is-map' : 'app'}>
     <header>
       <h1>SmartDrive AI</h1>
@@ -59,7 +78,7 @@ function App() {
       {TABS.map(([t, name, icon]) => <button key={t} className={t === tab ? 'on' : ''} aria-current={t === tab ? 'page' : undefined} onClick={() => setTab(t)}><Icon name={icon} />{name}</button>)}
     </nav>}
     <Toaster />
-    {settings && <Settings address={address} onAddress={setAddress} onConnect={connect} status={status} onClose={() => setSettings(false)} dark={dark} onDark={setDark} />}
+    {settings && <Settings address={address} onAddress={setAddress} onConnect={connect} status={status} onClose={() => setSettings(false)} dark={dark} onDark={setDark} account={loginOn() ? session()?.email : null} onSignOut={() => { setSettings(false); signOut() }} />}
   </div>
 }
 createRoot(document.getElementById('root')).render(<App />)

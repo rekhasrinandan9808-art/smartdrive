@@ -83,6 +83,12 @@ Not yet tried on real accounts.
 3. Render: New > Web Service. Root Directory `api`, Build `pip install -r requirements.txt`, Start `uvicorn main:app --host 0.0.0.0 --port $PORT`. Set SMARTDRIVE_PIN, SUPABASE_URL and SUPABASE_SERVICE_KEY.
 4. Optional: put the Render address in `web/src/api.js` in place of `http://10.0.2.2:8000`, then run `npm run android`.
 
+## Email login (optional)
+Off unless the server has SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY. In Supabase turn off "Confirm email" for demos, and turn off new sign-ups once your testers have accounts. Remove SUPABASE_PUBLISHABLE_KEY to switch login off. The account controls who can use the server; the owner PIN still controls the car. All accounts share the same data.
+
+## Training in Colab
+Upload `api/train_colab.ipynb` to Google Colab and follow it.
+
 ## Change the app icon
 Android Studio: right-click `app` > New > Image Asset > Launcher Icons, keep the name `ic_launcher`, choose your square PNG (1024x1024), Next, Finish, then Run.
 

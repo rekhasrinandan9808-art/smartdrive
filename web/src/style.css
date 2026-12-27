@@ -193,3 +193,11 @@ nav button.on{background:linear-gradient(180deg,#ffc0b7,var(--coral));box-shadow
 [data-theme=dark] .road .maplibregl-canvas{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.9)}
 [data-theme=dark] .road .maplibregl-ctrl-attrib{background:#1b2645d9;color:#eef4ff}[data-theme=dark] .road .maplibregl-ctrl-attrib a{color:#eef4ff}
 [data-theme=dark] .locate{color:#8ec5ff}
+
+/* ---- Sign-in screen ---- */
+.login .screen{display:grid;align-content:center;padding:calc(16px + var(--safe-top)) 4px 16px}
+.login main{display:block;width:100%;max-width:420px}
+.login h1{font-size:28px}
+.login label{display:block;font-weight:700}
+.login input{display:block;width:100%;margin:4px 0 12px}
+.login form button{width:100%;margin:4px 0}
